@@ -43,12 +43,12 @@
     return `${GIORNI_DOM[d.getDay()].slice(0, 3).toLowerCase()} ${d.getDate()} ${MESI[d.getMonth()].slice(0, 3).toLowerCase()}`;
   };
 
-  // Elenco dei turni di oggi, in due parti richiudibili: vasca alta (con il tornello) e vasca bassa
+  // Elenco dei turni di oggi, in due parti richiudibili: spogliatoio grandi (con il tornello) e spogliatoio piccoli
   let chiuse = $state<string[]>([]);
   const elenco = $derived.by(() => {
     const gruppi = new Map<string, typeof delTurno>();
     for (const c of delTurno) {
-      const k = `${c.inizio}|${c.vasca === 'piccola' ? 'p' : 'g'}`;
+      const k = `${c.inizio}|${c.piccoli ? 'p' : 'g'}`;
       gruppi.set(k, [...(gruppi.get(k) ?? []), c]);
     }
     return [...gruppi.entries()].map(([k, cs]) => {
@@ -60,7 +60,7 @@
       const prossimo = tornello && quadro.tornello?.ora === inizio - ANTICIPO_TORNELLO && !dentro;
       return {
         k, piccola, tornello, inizio, fine, dentro, prossimo, finito: fine <= minuti,
-        corsi: cs.map((c) => (piccola ? c.nome.replace(' vasca piccola', '') : c.nome)).join(', '),
+        corsi: cs.map((c) => c.nome).join(', '),
         stato: dentro ? 'in vasca' : piccola ? '' : prossimo ? (inizio - ANTICIPO_TORNELLO > minuti ? `tornello tra ${durata(inizio - ANTICIPO_TORNELLO - minuti)}` : 'tornello aperto') : '',
       };
     });
@@ -331,8 +331,8 @@
 
 {#if foglio === 'orari'}
   <FoglioBasso titolo="Turni in vasca oggi" sotto="{NOMI_GIORNI[g - 1]}, durante il tuo turno · tornello {ANTICIPO_TORNELLO} minuti prima" chiudi={() => (foglio = undefined)}>
-    {#each [{ id: 'alta', titolo: 'Vasca alta' }, { id: 'bassa', titolo: 'Vasca bassa' }] as sez (sez.id)}
-      {@const righe = elenco.filter((e) => (e.piccola ? 'bassa' : 'alta') === sez.id)}
+    {#each [{ id: 'grandi', titolo: 'Spogliatoio grandi' }, { id: 'piccoli', titolo: 'Spogliatoio piccoli' }] as sez (sez.id)}
+      {@const righe = elenco.filter((e) => (e.piccola ? 'piccoli' : 'grandi') === sez.id)}
       {#if righe.length}
         {@const aperta = !chiuse.includes(sez.id)}
         <div class="card elenco">

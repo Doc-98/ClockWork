@@ -85,8 +85,12 @@ const LIVELLI: { nome: string; orari: Record<number, string[]> }[] = [
 ];
 
 function scuolaNuoto(): Corso[] {
+  // La Stella Marina si cambia nello spogliatoio dei piccoli e non passa dal tornello: corso a sé
+  const stella = LIVELLI.find((l) => l.nome === 'Stella Marina')!;
+  const piccoli = Object.entries(stella.orari).flatMap(([g, inizi]) => corsi([Number(g)], inizi, 45, 'Scuola nuoto (Stella Marina)', 'grande', { piccoli: true, tornello: false }));
   const perOra = new Map<string, string[]>();
   for (const l of LIVELLI) {
+    if (l === stella) continue;
     for (const [g, inizi] of Object.entries(l.orari)) {
       for (const i of inizi) {
         const k = `${g}|${i}`;
@@ -94,10 +98,10 @@ function scuolaNuoto(): Corso[] {
       }
     }
   }
-  return [...perOra.entries()].flatMap(([k, livelli]) => {
+  return [...piccoli, ...[...perOra.entries()].flatMap(([k, livelli]) => {
     const [g, i] = k.split('|');
-    return corsi([Number(g)], [i], 45, `Scuola nuoto (${livelli.join(', ')})`, 'grande', { piccoli: livelli.includes('Stella Marina') });
-  });
+    return corsi([Number(g)], [i], 45, `Scuola nuoto (${livelli.join(', ')})`, 'grande');
+  })];
 }
 
 const adulti = { tornello: false, adulti: true };
