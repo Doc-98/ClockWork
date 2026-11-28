@@ -101,6 +101,8 @@ function scuolaNuoto(): Corso[] {
 }
 
 const adulti = { tornello: false, adulti: true };
+/** L'ambientamento in vasca alta è per bambini che non vanno ancora a scuola: spogliatoio dei piccoli, niente tornello */
+const AMB_ALTA = { piccoli: true, tornello: false };
 
 /** Tutti i corsi della stagione come sono sul sito */
 export const CORSI_STAGIONE: Corso[] = [
@@ -115,11 +117,11 @@ export const CORSI_STAGIONE: Corso[] = [
   ...[[1, '17:40'], [2, '16:55'], [2, '17:40'], [3, '15:25'], [3, '16:55'], [4, '16:10'], [4, '17:40'], [5, '16:55'], [5, '17:40'], [6, '10:30'], [6, '11:10'], [7, '11:30']]
     .flatMap(([g, i]) => corsi([g as number], [i as string], 40, 'Ambientamento vasca piccola (nati 2023)', 'piccola', { piccoli: true })),
   // Ambientamento in vasca alta: 45 minuti
-  ...corsi([1, 2], ['8:10', '17:00'], 45, 'Ambientamento vasca alta', 'grande', { piccoli: true }),
-  ...corsi([3], ['14:30', '17:00'], 45, 'Ambientamento vasca alta', 'grande', { piccoli: true }),
-  ...corsi([4], ['17:00'], 45, 'Ambientamento vasca alta', 'grande', { piccoli: true }),
-  ...corsi([5], ['15:20', '17:00'], 45, 'Ambientamento vasca alta', 'grande', { piccoli: true }),
-  ...corsi([6], ['9:00', '9:45', '11:30'], 45, 'Ambientamento vasca alta', 'grande', { piccoli: true }),
+  ...corsi([1, 2], ['8:10', '17:00'], 45, 'Ambientamento vasca alta', 'grande', AMB_ALTA),
+  ...corsi([3], ['14:30', '17:00'], 45, 'Ambientamento vasca alta', 'grande', AMB_ALTA),
+  ...corsi([4], ['17:00'], 45, 'Ambientamento vasca alta', 'grande', AMB_ALTA),
+  ...corsi([5], ['15:20', '17:00'], 45, 'Ambientamento vasca alta', 'grande', AMB_ALTA),
+  ...corsi([6], ['9:00', '9:45', '11:30'], 45, 'Ambientamento vasca alta', 'grande', AMB_ALTA),
   ...scuolaNuoto(),
   ...corsi([5], ['13:45'], 90, 'Acquagol', 'grande'),
   ...corsi([3], ['14:30'], 90, 'Propaganda FIN (nati 2013–2004)', 'grande'),

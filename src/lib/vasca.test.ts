@@ -26,7 +26,9 @@ describe('orari della vasca', () => {
     expect(q.inVasca && [hm(q.inVasca.inizio), hm(q.inVasca.fine)]).toEqual(['16:10', '16:55']);
     // Tornello delle 16:50 per le 17:00; la vasca piccola non passa dal tornello
     expect(hm(q.tornello!.ora)).toBe('16:50');
-    expect(q.tornello!.corsi).toContain('Ambientamento vasca alta');
+    // L'ambientamento in vasca alta va nello spogliatoio dei piccoli e non passa dal tornello
+    expect(q.tornello!.corsi).not.toContain('Ambientamento vasca alta');
+    expect(q.tornello!.corsi).toContain('Scuola nuoto');
     expect(hm(q.poi!)).toBe('17:40');
     // Spogliatoio piccoli: vasca piccola 16:55, ambientamento in vasca alta e Stella Marina alle 17:00
     expect(q.piccoli.map(hm)).toEqual(['16:55', '17:00']);

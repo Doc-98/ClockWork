@@ -43,7 +43,8 @@
     return `${GIORNI_DOM[d.getDay()].slice(0, 3).toLowerCase()} ${d.getDate()} ${MESI[d.getMonth()].slice(0, 3).toLowerCase()}`;
   };
 
-  // Elenco dei turni di oggi: la vasca grande con il tornello, la piccola in righe sottili
+  // Elenco dei turni di oggi, in due parti richiudibili: vasca alta (con il tornello) e vasca bassa
+  let chiuse = $state<string[]>([]);
   const elenco = $derived.by(() => {
     const gruppi = new Map<string, typeof delTurno>();
     for (const c of delTurno) {
@@ -60,7 +61,7 @@
       return {
         k, piccola, tornello, inizio, fine, dentro, prossimo, finito: fine <= minuti,
         corsi: cs.map((c) => (piccola ? c.nome.replace(' vasca piccola', '') : c.nome)).join(', '),
-        stato: dentro ? 'in vasca' : prossimo ? (inizio - ANTICIPO_TORNELLO > minuti ? `tornello tra ${durata(inizio - ANTICIPO_TORNELLO - minuti)}` : 'tornello aperto') : '',
+        stato: dentro ? 'in vasca' : piccola ? '' : prossimo ? (inizio - ANTICIPO_TORNELLO > minuti ? `tornello tra ${durata(inizio - ANTICIPO_TORNELLO - minuti)}` : 'tornello aperto') : '',
       };
     });
   });
@@ -330,24 +331,30 @@
 
 {#if foglio === 'orari'}
   <FoglioBasso titolo="Turni in vasca oggi" sotto="{NOMI_GIORNI[g - 1]}, durante il tuo turno · tornello {ANTICIPO_TORNELLO} minuti prima" chiudi={() => (foglio = undefined)}>
-    <div class="card elenco">
-      {#each elenco as e (e.k)}
-        {#if e.piccola}
-          <div class="el-piccola" class:finito={e.finito}>
-            <span class="lbl">piccola</span>
-            <span class="small"><span class="m">{hm(e.inizio)}–{hm(e.fine)}</span> · {e.corsi}{e.dentro ? ' · in vasca' : ''}</span>
-          </div>
-        {:else}
-          <div class="el-grande" class:dentro={e.dentro} class:prossimo={e.prossimo} class:finito={e.finito}>
-            <span class="el-t">{#if e.tornello}<span class="m b">{hm(e.inizio - ANTICIPO_TORNELLO)}</span><span class="lbl">tornello</span>{/if}</span>
-            <span class="el-c">
-              <span class="el-riga"><span class="m">{hm(e.inizio)}–{hm(e.fine)}</span><span class="small b">{e.stato}</span></span>
-              <span class="small">{e.corsi}</span>
-            </span>
-          </div>
-        {/if}
-      {/each}
-    </div>
+    {#each [{ id: 'alta', titolo: 'Vasca alta' }, { id: 'bassa', titolo: 'Vasca bassa' }] as sez (sez.id)}
+      {@const righe = elenco.filter((e) => (e.piccola ? 'bassa' : 'alta') === sez.id)}
+      {#if righe.length}
+        {@const aperta = !chiuse.includes(sez.id)}
+        <div class="card elenco">
+          <button class="el-testa" aria-expanded={aperta} onclick={() => (chiuse = aperta ? [...chiuse, sez.id] : chiuse.filter((x) => x !== sez.id))}>
+            <span class="lbl">{sez.titolo}</span>
+            <span class="small muted">{righe.length === 1 ? '1 turno' : `${righe.length} turni`}</span>
+            <Icona nome="giu" class="chev" />
+          </button>
+          {#if aperta}
+            {#each righe as e (e.k)}
+              <div class="el-riga-c" class:senza-t={e.piccola} class:dentro={e.dentro} class:prossimo={e.prossimo} class:finito={e.finito}>
+                {#if !e.piccola}<span class="el-t">{#if e.tornello}<span class="m b">{hm(e.inizio - ANTICIPO_TORNELLO)}</span><span class="lbl">tornello</span>{/if}</span>{/if}
+                <span class="el-c">
+                  <span class="el-riga"><span class="m">{hm(e.inizio)}–{hm(e.fine)}</span><span class="small b">{e.stato}</span></span>
+                  <span class="small">{e.corsi}</span>
+                </span>
+              </div>
+            {/each}
+          {/if}
+        </div>
+      {/if}
+    {/each}
     <a class="link" href="#/orari-vasca?g={g}">Modifica gli orari della vasca</a>
     <button class="btn btn-secondary" onclick={() => (foglio = undefined)}>Chiudi</button>
   </FoglioBasso>
@@ -490,12 +497,14 @@
   .f-txt > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
   .elenco { padding: 0; overflow: hidden; }
-  .el-grande { display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: var(--space-10); align-items: start; padding: var(--space-10) var(--space-14); }
-  .el-piccola { display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: var(--space-10); align-items: baseline; padding: var(--space-4) var(--space-14); background: var(--carta); color: var(--muted); }
-  .el-piccola .small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .elenco > * + * { border-top: 1px solid var(--line-soft); }
-  .el-grande.dentro { background: var(--cloro-soft); color: var(--cloro-ink); }
-  .el-grande.prossimo { background: var(--warn-bg); }
+  .el-testa { display: flex; align-items: center; gap: var(--space-8); width: 100%; min-height: 44px; padding: 0 var(--space-14); border: none; background: none; font: inherit; color: inherit; cursor: pointer; text-align: left; }
+  .el-testa .lbl { flex: 1; }
+  .el-testa :global(.chev) { width: 18px; height: 18px; color: var(--chevron); transition: transform 0.15s; }
+  .el-testa[aria-expanded='true'] :global(.chev) { transform: rotate(180deg); }
+  .el-riga-c { display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: var(--space-10); align-items: start; padding: var(--space-10) var(--space-14); border-top: 1px solid var(--line-soft); }
+  .el-riga-c.senza-t { grid-template-columns: minmax(0, 1fr); }
+  .el-riga-c.dentro { background: var(--cloro-soft); color: var(--cloro-ink); }
+  .el-riga-c.prossimo { background: var(--warn-bg); }
   .finito { opacity: 0.6; }
   .el-t { display: flex; flex-direction: column; }
   .el-t .lbl { font-size: var(--text-2xs); }
