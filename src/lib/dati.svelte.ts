@@ -5,6 +5,8 @@ import { leggiModello } from './store';
 import { caricaModello } from './foglio/modello';
 import { nomeCollaboratore } from './foglio/genera';
 import type { Archivio, OreManuali } from './storico';
+import { pulisci, type DaRicordare, type Richiesta } from './atrio';
+import { ORARI_VASCA_VUOTI, corsiConModifiche, type Corso, type OrariVasca } from './vasca';
 
 /**
  * Stato dell'app, condiviso tra le schermate e salvato sul telefono (IndexedDB).
@@ -28,6 +30,14 @@ const K = {
   avvisiChiusi: 'avvisi-chiusi',
   oreManuali: 'ore-mesi-a-mano',
   chiCeraPrima: 'chi-cera-prima',
+  richieste: 'richieste-genitori',
+  daRicordare: 'da-ricordare',
+  orariVasca: 'orari-vasca',
+};
+
+const isoOggi = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
 class Dati {
@@ -52,6 +62,13 @@ class Dati {
    * (chiave data|area → nome). Serve a proporre «sostituisci Greta?» in Rivedi.
    */
   chiCeraPrima = $state<Record<string, string>>({});
+  /** Quaderno dell'atrio */
+  richieste = $state<Richiesta[]>([]);
+  daRicordare = $state<DaRicordare[]>([]);
+  /** Le tue correzioni agli orari della piscina */
+  orariVasca = $state<OrariVasca>({ ...ORARI_VASCA_VUOTI });
+  /** I corsi della stagione con le tue correzioni */
+  corsi = $derived<Corso[]>(corsiConModifiche(this.orariVasca));
   erroreSalvataggio = $state('');
 
   private coda: Promise<unknown> = Promise.resolve();
@@ -63,7 +80,7 @@ class Dati {
   }
 
   async carica() {
-    const [turni, imp, scelte, ultima, esclusi, archivio, avvisiChiusi, oreManuali, prima] = await Promise.all([
+    const [turni, imp, scelte, ultima, esclusi, archivio, avvisiChiusi, oreManuali, prima, richieste, daRicordare, orariVasca] = await Promise.all([
       get<Turno[]>(K.turni),
       get<Impostazioni>(K.impostazioni),
       get<ScelteOrari>(K.scelte),
@@ -73,6 +90,9 @@ class Dati {
       get<string[]>(K.avvisiChiusi),
       get<OreManuali>(K.oreManuali),
       get<Record<string, string>>(K.chiCeraPrima),
+      get<Richiesta[]>(K.richieste),
+      get<DaRicordare[]>(K.daRicordare),
+      get<OrariVasca>(K.orariVasca),
     ]);
     this.turni = (turni ?? []).sort(ordinaTurni);
     this.impostazioni = completaImpostazioni(imp);
@@ -92,6 +112,10 @@ class Dati {
     this.avvisiChiusi = avvisiChiusi ?? [];
     this.oreManuali = oreManuali ?? {};
     this.chiCeraPrima = prima ?? {};
+    // Le cose spuntate da tanto tempo spariscono
+    this.richieste = pulisci(richieste ?? [], isoOggi());
+    this.daRicordare = pulisci(daRicordare ?? [], isoOggi());
+    this.orariVasca = { ...ORARI_VASCA_VUOTI, ...orariVasca };
     this.pronto = true;
   }
 
@@ -197,6 +221,29 @@ class Dati {
     if (this.avvisiChiusi.includes(chiave)) return;
     this.avvisiChiusi = [...this.avvisiChiusi, chiave];
     return this.salva(K.avvisiChiusi, this.avvisiChiusi);
+  }
+
+  setRichieste(r: Richiesta[]) {
+    this.richieste = r;
+    return this.salva(K.richieste, r);
+  }
+
+  salvaRichiesta(r: Richiesta) {
+    return this.setRichieste(this.richieste.some((x) => x.id === r.id) ? this.richieste.map((x) => (x.id === r.id ? r : x)) : [...this.richieste, r]);
+  }
+
+  setDaRicordare(d: DaRicordare[]) {
+    this.daRicordare = d;
+    return this.salva(K.daRicordare, d);
+  }
+
+  salvaDaRicordare(d: DaRicordare) {
+    return this.setDaRicordare(this.daRicordare.some((x) => x.id === d.id) ? this.daRicordare.map((x) => (x.id === d.id ? d : x)) : [...this.daRicordare, d]);
+  }
+
+  setOrariVasca(o: OrariVasca) {
+    this.orariVasca = o;
+    return this.salva(K.orariVasca, o);
   }
 
   turniDelMese(year: number, month: number): Turno[] {

@@ -2,8 +2,9 @@
   import { dati } from '../lib/dati.svelte';
   import { router } from '../lib/router.svelte';
   import { scaricaFile } from '../lib/foglio/condividi';
-  import { completaImpostazioni, ordinaTurni, nomeMansione, MANSIONE_ASSISTENTE, type Mansione, type Profilo, type Turno } from '../lib/model';
+  import { completaImpostazioni, ordinaTurni, nomeMansione, MANSIONE_ASSISTENTE, type Mansione, type Profilo, type Turno, type LayoutOggi } from '../lib/model';
   import { formatEuro } from '../lib/ore';
+  import { STAGIONE } from '../lib/vasca';
   import Icona from '../components/Icona.svelte';
   import CardCalendario from '../components/CardCalendario.svelte';
   import EditorMansioni from '../components/EditorMansioni.svelte';
@@ -16,6 +17,13 @@
     { id: 'scuro', label: 'Scuro' },
     { id: 'sistema', label: 'Sistema' },
   ];
+
+  const LAYOUT: { id: LayoutOggi; label: string; desc: string }[] = [
+    { id: 'auto', label: 'Automatica', desc: 'Per l’atrio nei giorni in cui sei in atrio' },
+    { id: 'standard', label: 'Standard', desc: 'Sempre quella standard' },
+    { id: 'atrio', label: 'Atrio', desc: 'Sempre quella per l’atrio' },
+  ];
+  const nModifiche = $derived(Object.keys(dati.orariVasca.modificati).length + dati.orariVasca.aggiunti.length);
 
   /** Una voce aperta alla volta */
   let aperta = $state<string | undefined>();
@@ -102,6 +110,9 @@
       googleCalendarId: gcal.stato.calendarId ?? gcal.stato.calendarioPrecedente,
       archivio: $state.snapshot(dati.archivio),
       oreManuali: $state.snapshot(dati.oreManuali),
+      richieste: $state.snapshot(dati.richieste),
+      daRicordare: $state.snapshot(dati.daRicordare),
+      orariVasca: $state.snapshot(dati.orariVasca),
     };
     const bytes = new TextEncoder().encode(JSON.stringify(backup, null, 1));
     const oggi = new Date().toISOString().slice(0, 10);
@@ -123,6 +134,9 @@
       if (b.scelteOrari) await dati.setScelte(b.scelteOrari);
       if (typeof b.googleCalendarId === 'string' && b.googleCalendarId) await gcal.adotta(b.googleCalendarId);
       if (b.oreManuali && typeof b.oreManuali === 'object') await dati.setOreManuali(b.oreManuali);
+      if (Array.isArray(b.richieste)) await dati.setRichieste(b.richieste);
+      if (Array.isArray(b.daRicordare)) await dati.setDaRicordare(b.daRicordare);
+      if (b.orariVasca && typeof b.orariVasca === 'object') await dati.setOrariVasca({ modificati: b.orariVasca.modificati ?? {}, aggiunti: b.orariVasca.aggiunti ?? [] });
       if (b.archivio && Array.isArray(b.archivio.mesi)) await dati.setArchivio({ ...b.archivio, ignorati: b.archivio.ignorati ?? [] });
       nome = dati.impostazioni.nome;
       errore = '';
@@ -226,6 +240,34 @@
     </div>
   </section>
   {/if}
+
+  <section class="gruppo">
+    <h2 class="lbl">Pagina Oggi</h2>
+    <div class="card voci">
+      <div>
+        <button class="voce" aria-expanded={aperta === 'layout'} onclick={() => apri('layout')}>
+          <span class="voce-ico"><Icona nome="oggi" /></span>
+          <span class="voce-txt"><span class="voce-nome">Pagina Oggi</span>{#if aperta !== 'layout'}<span class="voce-val"><span>{LAYOUT.find((l) => l.id === dati.impostazioni.layoutOggi)?.desc}</span></span>{/if}</span>
+          <Icona nome="giu" class="chev" />
+        </button>
+        {#if aperta === 'layout'}
+          <div class="voce-corpo">
+            <div class="seg" style="grid-template-columns: repeat(3, minmax(0, 1fr))" role="group" aria-label="Pagina Oggi">
+              {#each LAYOUT as l (l.id)}
+                <button aria-pressed={dati.impostazioni.layoutOggi === l.id} onclick={() => dati.setImpostazioni({ ...dati.impostazioni, layoutOggi: l.id })}>{l.label}</button>
+              {/each}
+            </div>
+            <p class="muted small nomargin">La pagina per l'atrio mostra chi è in vasca, quando apre il tornello, quando entrano i piccoli, e il quaderno con le richieste dei genitori e le cose da ricordare. In automatico la vedi nei giorni in cui sei in atrio.</p>
+          </div>
+        {/if}
+      </div>
+      <a class="voce" href="#/orari-vasca">
+        <span class="voce-ico"><Icona nome="tabella" /></span>
+        <span class="voce-txt"><span class="voce-nome">Orari della vasca</span><span class="voce-val"><span>Stagione {STAGIONE.nome}{nModifiche ? ` · ${nModifiche} ${nModifiche === 1 ? 'modifica tua' : 'modifiche tue'}` : ''}</span></span></span>
+        <Icona nome="dx" class="chev" />
+      </a>
+    </div>
+  </section>
 
   <section class="gruppo">
     <h2 class="lbl">Calendario</h2>

@@ -8,12 +8,19 @@
   import Icona from '../components/Icona.svelte';
   import BannerCalendario from '../components/BannerCalendario.svelte';
   import BannerTurni from '../components/BannerTurni.svelte';
+  import OggiAtrio from './OggiAtrio.svelte';
 
   let ora = $state(new Date());
   onMount(() => {
     const t = setInterval(() => (ora = new Date()), 30_000);
     return () => clearInterval(t);
   });
+
+  // Pagina per l'atrio: sempre, oppure in automatico nei giorni in cui sei in atrio
+  const usaAtrio = $derived(
+    dati.impostazioni.layoutOggi === 'atrio' ||
+      (dati.impostazioni.layoutOggi === 'auto' && dati.turni.some((t) => t.data === isoDa(ora) && !t.annullato && t.area === 'atrio')),
+  );
 
   const GIORNI = ['Domenica', 'Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato'];
   const oggiIso = $derived(isoDa(ora));
@@ -63,6 +70,9 @@
   }
 </script>
 
+{#if usaAtrio}
+  <OggiAtrio />
+{:else}
 <section class="page">
   <header class="hdr">
     <div class="hdr-txt">
@@ -131,6 +141,8 @@
     </div>
   {/if}
 </section>
+
+{/if}
 
 <style>
   .hero { display: flex; flex-direction: column; gap: var(--space-6); padding: var(--space-20); border-radius: var(--radius-xl); background: var(--hero); color: var(--on-ink); text-decoration: none; }

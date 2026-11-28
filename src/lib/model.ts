@@ -161,9 +161,13 @@ export interface Impostazioni {
   casellario: number;
   aree: Partial<Record<Area, PersonalizzazioneArea>>;
   calendario: ImpostazioniCalendario;
+  /** Pagina Oggi: quella per l'atrio (corsi, tornello, richieste dei genitori), quella standard, o in automatico nei giorni in atrio */
+  layoutOggi: LayoutOggi;
 }
 
-export const IMPOSTAZIONI_DEFAULT: Impostazioni = { nome: '', alias: [], meseLegato: true, profilo: 'assistente', mansioni: [{ col: MANSIONE_ASSISTENTE, tariffa: 9 }], casellario: 10, aree: {}, calendario: CALENDARIO_DEFAULT };
+export type LayoutOggi = 'auto' | 'standard' | 'atrio';
+
+export const IMPOSTAZIONI_DEFAULT: Impostazioni = { nome: '', alias: [], meseLegato: true, profilo: 'assistente', mansioni: [{ col: MANSIONE_ASSISTENTE, tariffa: 9 }], casellario: 10, aree: {}, calendario: CALENDARIO_DEFAULT, layoutOggi: 'auto' };
 
 /** Completa impostazioni salvate da versioni precedenti (o da un backup) con i valori predefiniti. */
 export function completaImpostazioni(imp?: Partial<Impostazioni> & { tariffa?: number }): Impostazioni {
@@ -179,6 +183,7 @@ export function completaImpostazioni(imp?: Partial<Impostazioni> & { tariffa?: n
     mansioni,
     aree: { ...imp?.aree },
     calendario: { ...CALENDARIO_DEFAULT, ...imp?.calendario },
+    layoutOggi: imp?.layoutOggi === 'standard' || imp?.layoutOggi === 'atrio' ? imp.layoutOggi : 'auto',
   };
 }
 

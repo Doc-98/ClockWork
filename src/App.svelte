@@ -19,6 +19,8 @@
   import Impostazioni from './routes/Impostazioni.svelte';
   import Personalizza from './routes/Personalizza.svelte';
   import Storico from './routes/Storico.svelte';
+  import OrariVasca from './routes/OrariVasca.svelte';
+  import CorsoView from './routes/Corso.svelte';
 
   let aggiornamento = $state<(() => Promise<void>) | undefined>();
 
@@ -109,6 +111,12 @@
     <Impostazioni />
   {:else if router.rotta.nome === 'personalizza'}
     <Personalizza />
+  {:else if router.rotta.nome === 'orari-vasca'}
+    <OrariVasca rotta={router.rotta} />
+  {:else if router.rotta.nome === 'corso'}
+    {#key router.rotta}
+      <CorsoView rotta={router.rotta} />
+    {/key}
   {/if}
 </main>
 

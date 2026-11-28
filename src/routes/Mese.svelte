@@ -7,6 +7,7 @@
   import TitoloMese from '../components/TitoloMese.svelte';
   import TurnoRapido from '../components/TurnoRapido.svelte';
   import Icona from '../components/Icona.svelte';
+  import { chiusura } from '../lib/vasca';
 
   let { rotta }: { rotta: Extract<Rotta, { nome: 'mese' }> } = $props();
 
@@ -37,10 +38,11 @@
       if (d < 1 || d > giorni) return null;
       const iso = isoDa(new Date(ym.year, ym.month - 1, d));
       const ts = attivi.filter((t) => t.data === iso);
-      return { d, iso, punti: ts.map((t) => ({ colore: conAree(t) ? COLORI[t.area] : 'var(--cloro)', sost: !!t.sostituisce, quadro: conAree(t) && t.area === 'atrio' })) };
+      return { d, iso, chiusa: chiusura(iso), punti: ts.map((t) => ({ colore: conAree(t) ? COLORI[t.area] : 'var(--cloro)', sost: !!t.sostituisce, quadro: conAree(t) && t.area === 'atrio' })) };
     });
   });
 
+  const chiusaSel = $derived(chiusura(giornoSel));
   const delGiorno = $derived(turniMese.filter((t) => t.data === giornoSel));
   let aperto = $state<string | undefined>();
 
@@ -79,12 +81,14 @@
             class="cella"
             class:sel={c.iso === giornoSel}
             class:oggi={c.iso === oggiIso}
+            class:chiusa={!!c.chiusa}
             aria-pressed={c.iso === giornoSel}
-            aria-label={`${c.d}${c.punti.length ? `, ${c.punti.length} ${c.punti.length === 1 ? 'turno' : 'turni'}` : ''}`}
+            aria-label={`${c.d}${c.chiusa ? ', piscina chiusa' : ''}${c.punti.length ? `, ${c.punti.length} ${c.punti.length === 1 ? 'turno' : 'turni'}` : ''}`}
             onclick={() => scegli(c.iso)}
           >
             <span class="m num">{c.d}</span>
             <span class="punti">
+              {#if c.chiusa && !c.punti.length}<svg class="tratteggio" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 7l4-6M5 7l4-6M9 7l2-3" /></svg>{/if}
               {#each c.punti as p, j (j)}
                 <span class="punto" class:ring={p.sost} class:quadro={p.quadro} style="--c: {p.colore}"></span>
               {/each}
@@ -106,6 +110,7 @@
         <span><i style="--c: var(--cloro)"></i>Turno</span>
       {/if}
       <span><i class="ring" style="--c: var(--muted)"></i>Sostituzione</span>
+      {#if celle.some((c) => c?.chiusa)}<span><b class="chiusa-leg"><svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 7l4-6M5 7l4-6M9 7l2-3" /></svg></b>Piscina chiusa</span>{/if}
     </div>
   </div>
 
@@ -114,10 +119,14 @@
     {#if delGiorno.length > 1}<span class="m muted small">{delGiorno.length} turni</span>{/if}
   </div>
 
+  {#if chiusaSel}
+    <div class="chiusa-giorno"><Icona nome="avviso" /><span><strong>Piscina chiusa</strong> · {chiusaSel}</span></div>
+  {/if}
+
   {#each delGiorno as t (t.id)}
     <TurnoRapido turno={t} aperto={aperto === t.id} apri={(a) => (aperto = a ? t.id : undefined)} />
   {:else}
-    <p class="muted small nessuno">Nessun turno in questo giorno.</p>
+    {#if !chiusaSel}<p class="muted small nessuno">Nessun turno in questo giorno.</p>{/if}
   {/each}
 </section>
 
@@ -137,6 +146,12 @@
   /* Atrio: quadratino invece del pallino. Il suo viola e il blu del maschile si confondono
      (ΔE 16, 3 con protanopia): la forma li distingue anche senza colore. */
   .punto.quadro { border-radius: 2px; }
+  .cella.chiusa:not(.sel) { background: var(--surface-sunken); color: var(--muted); }
+  .tratteggio, .chiusa-leg svg { width: 12px; height: 8px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+  .chiusa-leg { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 14px; border-radius: 4px; background: var(--surface-sunken); }
+  .chiusa-leg svg { width: 10px; height: 7px; }
+  .chiusa-giorno { display: flex; align-items: center; gap: var(--space-10); padding: var(--space-14); border-radius: var(--radius-lg); background: var(--surface-sunken); color: var(--seg-fg); font-size: var(--text-base); }
+  .chiusa-giorno :global(.ic) { width: 20px; height: 20px; flex-shrink: 0; }
   .sel .punto { outline: 1.5px solid var(--on-fill); }
   .legenda { display: flex; flex-wrap: wrap; gap: var(--space-6) var(--space-12); padding: var(--space-10) var(--space-4) var(--space-2); font-size: var(--text-xs); color: var(--muted); }
   .legenda span { display: inline-flex; align-items: center; gap: var(--space-6); }

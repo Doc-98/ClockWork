@@ -12,7 +12,9 @@ export type Rotta =
   | { nome: 'storico' }
   | { nome: 'turno'; id?: string; data?: string; tipo?: 'sost' }
   | { nome: 'impostazioni' }
-  | { nome: 'personalizza' };
+  | { nome: 'personalizza' }
+  | { nome: 'orari-vasca'; giorno?: number }
+  | { nome: 'corso'; id?: string; giorno?: number };
 
 function leggi(): Rotta {
   const h = location.hash.replace(/^#\/?/, '');
@@ -38,6 +40,10 @@ function leggi(): Rotta {
       return { nome: 'impostazioni' };
     case 'personalizza':
       return { nome: 'personalizza' };
+    case 'orari-vasca':
+      return { nome: 'orari-vasca', giorno: Number(q.get('g')) || undefined };
+    case 'corso':
+      return { nome: 'corso', id: b && b !== 'nuovo' ? decodeURIComponent(b) : undefined, giorno: Number(q.get('g')) || undefined };
     default:
       return { nome: 'oggi' };
   }
